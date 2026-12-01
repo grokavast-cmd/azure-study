@@ -776,3 +776,23 @@ window.COURSE = {
   }
 ]
 };
+
+(function () {
+  var c = window.COURSE;
+  if (!c.weeks) c.weeks = [];
+  c.weeks.unshift({
+    id: "week-1",
+    number: 1,
+    title: "Cloud concepts",
+    navTitle: "Cloud concepts",
+    blurb: "Consumption, shared responsibility, deployment and service models, serverless, and SLAs.",
+    intro: c.week.intro,
+    wrapup: c.week.wrapup,
+    topics: c.topics,
+    practice: c.practice,
+    quiz: c.quiz,
+    lab: c.lab,
+    challenges: c.challenges,
+    officeHours: c.officeHours
+  });
+})();

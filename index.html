@@ -3,9 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cloud concepts · Week 1 prototype</title>
+  <title>Azure Study · AZ-900 + AZ-104</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <meta name="description" content="A Week 1 prototype of the AZ-900 + AZ-104 Azure study course: concept cards, practice questions, exam-trap challenges, and a portal lab.">
+  <meta name="description" content="AZ-900 + AZ-104 Azure study: concept cards, practice questions, exam-trap challenges, and labs. Weeks 1–3.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650;9..144,700&family=IBM+Plex+Mono:wght@400;500&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap">
@@ -41,42 +41,48 @@
       </a>
 
       <div class="week-switch" aria-label="Weeks">
-        <a class="week-chip is-on" href="#/">
-          <span>Week 1: Cloud concepts</span>
-          <span class="n">Now</span>
+        <a class="week-chip" data-week="1" href="#/week/1">
+          <span class="week-num">Week 1</span>
+          <span class="week-title">Cloud concepts</span>
         </a>
-        <span class="week-chip is-soon"><span>Week 2: Architecture</span><em>Next</em></span>
-        <span class="week-chip is-soon"><span>Week 3: Identity</span><em>Next</em></span>
+        <a class="week-chip" data-week="2" href="#/week/2">
+          <span class="week-num">Week 2</span>
+          <span class="week-title">Architecture</span>
+        </a>
+        <a class="week-chip" data-week="3" href="#/week/3">
+          <span class="week-num">Week 3</span>
+          <span class="week-title">Identity</span>
+        </a>
       </div>
 
       <div class="nav-label">This week</div>
-      <nav class="side-nav" aria-label="Week 1 modes">
-        <a href="#/" data-nav="home">
+      <nav class="side-nav" aria-label="This week">
+        <a href="#/" data-nav="home" data-nav-href="home">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-8.5z"/></svg>
           Home
         </a>
-        <a href="#/learn/consumption" data-nav="learn">
+        <a href="#/week/1/learn/consumption" data-nav="learn" data-nav-href="learn">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19V5m0 14h16M8 7h8M8 11h6" stroke-linecap="round"/></svg>
           Learn
         </a>
-        <a href="#/practice" data-nav="practice">
+        <a href="#/week/1/practice" data-nav="practice" data-nav-href="practice">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M8 12l2.5 2.5L16 9" stroke-linecap="round"/></svg>
           Practice
         </a>
-        <a href="#/challenges" data-nav="challenges">
+        <a href="#/week/1/challenges" data-nav="challenges" data-nav-href="challenges">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 4h8l2 5-6 9-6-9 2-5z"/></svg>
           Challenges
         </a>
-        <a href="#/lab" data-nav="lab">
+        <a href="#/week/1/lab" data-nav="lab" data-nav-href="lab">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6v2l4 12a4 4 0 01-4 4H9a4 4 0 01-4-4L9 5V3z"/><path d="M8 13h8"/></svg>
           Lab
         </a>
-        <a href="#/office" data-nav="office">
+        <a href="#/week/1/office" data-nav="office" data-nav-href="office">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M5 19V8l7-4 7 4v11H5z"/><path d="M10 19v-6h4v6"/></svg>
           Office hours
         </a>
       </nav>
-      <p class="side-foot">Week 1 prototype. Search with <kbd>/</kbd>.</p>
+      <p class="side-foot">Weeks 1–3. Search with <kbd>/</kbd>.</p>
     </aside>
 
     <div class="scrim" id="scrim" hidden></div>
@@ -88,7 +94,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke-linecap="round"/></svg>
         </button>
         <nav class="crumbs" id="crumbs" aria-label="Breadcrumb">Week 1</nav>
-        <span class="proto-pill">Week 1 prototype</span>
+        <span class="proto-pill" id="site-pill">AZ-900 + AZ-104</span>
         <button type="button" class="search-open" id="search-open">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="M15.5 15.5 20 20" stroke-linecap="round"/></svg>
           <span>Search</span>
@@ -103,28 +109,29 @@
     </div>
   </div>
 
-  <nav class="dock" aria-label="Week 1 modes">
-    <a href="#/" data-nav="home">
+  <nav class="dock" aria-label="This week">
+    <a href="#/" data-nav="home" data-nav-href="home">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1v-8.5z"/></svg>
       Home
     </a>
-    <a href="#/learn/consumption" data-nav="learn">Learn</a>
-    <a href="#/practice" data-nav="practice">Practice</a>
-    <a href="#/challenges" data-nav="challenges">Play</a>
-    <a href="#/lab" data-nav="lab">Lab</a>
+    <a href="#/week/1/learn/consumption" data-nav="learn" data-nav-href="learn">Learn</a>
+    <a href="#/week/1/practice" data-nav="practice" data-nav-href="practice">Practice</a>
+    <a href="#/week/1/challenges" data-nav="challenges" data-nav-href="challenges">Play</a>
+    <a href="#/week/1/lab" data-nav="lab" data-nav-href="lab">Lab</a>
   </nav>
 
   <div class="search-modal" id="search-modal" hidden>
     <div class="search-backdrop" data-close-search></div>
     <div class="search-panel" role="dialog" aria-modal="true" aria-labelledby="search-label">
-      <label id="search-label" class="sr-only" for="search-input">Search Week 1</label>
+      <label id="search-label" class="sr-only" for="search-input">Search the course</label>
       <input id="search-input" type="search" placeholder="Search concepts, traps, questions, the lab…" autocomplete="off" enterkeyhint="search">
       <p class="search-hint">
         Try
         <button type="button" data-query="deallocated">deallocated</button>
-        <button type="button" data-query="hybrid">hybrid</button>
-        <button type="button" data-query="Azure SQL">Azure SQL</button>
-        <button type="button" data-query="single point of failure">single point of failure</button>
+        <button type="button" data-query="region pair">region pair</button>
+        <button type="button" data-query="least privilege">least privilege</button>
+        <button type="button" data-query="Entra ID">Entra ID</button>
+        <button type="button" data-query="Conditional Access">Conditional Access</button>
       </p>
       <p class="search-status" id="search-status" aria-live="polite"></p>
       <ol class="search-results" id="search-results"></ol>
@@ -144,6 +151,8 @@
     });
   </script>
   <script src="js/content.js"></script>
+  <script src="js/content-week2.js"></script>
+  <script src="js/content-week3.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -120,17 +120,80 @@
     saveState();
   }
 
+  function allWeeks() {
+    return COURSE.weeks || [];
+  }
+  function weekByNumber(n) {
+    n = Number(n);
+    var found = allWeeks().find(function (w) { return w.number === n || w.id === "week-" + n; });
+    return found || allWeeks()[0];
+  }
+  function weekById(id) {
+    return allWeeks().find(function (w) { return w.id === id; }) || null;
+  }
+  function findInWeeks(bag, pred) {
+    var weeks = allWeeks();
+    for (var i = 0; i < weeks.length; i++) {
+      var list = weeks[i][bag] || [];
+      for (var j = 0; j < list.length; j++) {
+        if (pred(list[j], weeks[i])) return { item: list[j], week: weeks[i], index: j };
+      }
+    }
+    return null;
+  }
   function topicById(id) {
-    return COURSE.topics.find(function (t) { return t.id === id; });
+    var found = findInWeeks("topics", function (t) { return t.id === id; });
+    return found ? found.item : null;
   }
   function practiceById(id) {
-    return COURSE.practice.find(function (p) { return p.id === id; });
+    var found = findInWeeks("practice", function (q) { return q.id === id; });
+    return found ? found.item : null;
   }
   function challengeById(id) {
-    return COURSE.challenges.find(function (c) { return c.id === id; });
+    var found = findInWeeks("challenges", function (c) { return c.id === id; });
+    return found ? found.item : null;
   }
   function officeById(id) {
-    return COURSE.officeHours.find(function (o) { return o.topicId === id; });
+    var found = findInWeeks("officeHours", function (o) { return o.topicId === id; });
+    return found ? found.item : null;
+  }
+  function weekOfTopic(id) {
+    var found = findInWeeks("topics", function (t) { return t.id === id; });
+    return found ? found.week : null;
+  }
+  function weekOfPractice(id) {
+    var found = findInWeeks("practice", function (q) { return q.id === id; });
+    return found ? found.week : null;
+  }
+  function weekOfChallenge(id) {
+    var found = findInWeeks("challenges", function (c) { return c.id === id; });
+    return found ? found.week : null;
+  }
+  function weekOfOffice(id) {
+    var found = findInWeeks("officeHours", function (o) { return o.topicId === id; });
+    return found ? found.week : null;
+  }
+  function hrefWeek(week, tail) {
+    if (!week) week = activeWeek();
+    var base = "#/week/" + week.number;
+    if (!tail) return base;
+    return base + "/" + String(tail).replace(/^\/+/, "");
+  }
+  var activeWeekRef = null;
+  function setActiveWeek(w) {
+    if (w) {
+      activeWeekRef = w;
+      state.currentWeekId = w.id;
+    }
+    return activeWeekRef;
+  }
+  function activeWeek() {
+    if (activeWeekRef) return activeWeekRef;
+    if (state.currentWeekId) {
+      var w = weekById(state.currentWeekId);
+      if (w) return w;
+    }
+    return allWeeks()[0];
   }
 
   function parseRoute() {
@@ -260,11 +323,130 @@
         '<text class="s" x="320" y="220" text-anchor="middle">Chained services multiply SLAs (99.9% × 99.9% ≈ 99.8%). Copies behind a load balancer do not.</text>' +
         '</svg></div>';
     }
+    if (id === "regions-az-pairs") {
+      return '<div class="diagram" role="img" aria-label="A region with three availability zones, paired with another region more than 300 miles away">' +
+        '<svg viewBox="0 0 640 260" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect class="panel" x="20" y="28" width="280" height="168" rx="14"/>' +
+        '<text class="t" x="160" y="54" text-anchor="middle">One region</text>' +
+        '<text class="s" x="160" y="74" text-anchor="middle">at least 3 availability zones</text>' +
+        '<rect class="box" x="40" y="90" width="72" height="52" rx="8"/><text class="t" x="76" y="120" text-anchor="middle">AZ 1</text>' +
+        '<rect class="box" x="124" y="90" width="72" height="52" rx="8"/><text class="t" x="160" y="120" text-anchor="middle">AZ 2</text>' +
+        '<rect class="box" x="208" y="90" width="72" height="52" rx="8"/><text class="t" x="244" y="120" text-anchor="middle">AZ 3</text>' +
+        '<text class="s" x="160" y="166" text-anchor="middle">own power, cooling, networking</text>' +
+        '<text class="s" x="160" y="182" text-anchor="middle">protects a datacenter failure</text>' +
+        '<line class="line" x1="300" y1="112" x2="360" y2="112"/>' +
+        '<text class="s" x="330" y="100" text-anchor="middle">usually 300+</text>' +
+        '<text class="s" x="330" y="128" text-anchor="middle">miles apart</text>' +
+        '<rect class="panel" x="360" y="28" width="260" height="168" rx="14"/>' +
+        '<text class="t" x="490" y="70" text-anchor="middle">Paired region</text>' +
+        '<text class="s" x="490" y="98" text-anchor="middle">the sister city</text>' +
+        '<text class="s" x="490" y="122" text-anchor="middle">protects a whole-region</text>' +
+        '<text class="s" x="490" y="140" text-anchor="middle">disaster</text>' +
+        '<text class="s" x="320" y="224" text-anchor="middle">Zones are not a region disaster plan. A pair does not copy data on its own.</text>' +
+        '<text class="s" x="320" y="244" text-anchor="middle">Brazil South is paired one way with South Central US.</text>' +
+        '</svg></div>';
+    }
+    if (id === "resource-group-regions") {
+      return '<div class="diagram" role="img" aria-label="A resource group holds resources that can live in different regions">' +
+        '<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect class="panel" x="80" y="24" width="480" height="140" rx="16"/>' +
+        '<text class="t" x="320" y="52" text-anchor="middle">Resource group</text>' +
+        '<text class="s" x="320" y="72" text-anchor="middle">metadata lives in one region, e.g. East US</text>' +
+        '<rect class="box" x="130" y="92" width="180" height="48" rx="8"/><text class="t" x="220" y="121" text-anchor="middle">VM · West Europe</text>' +
+        '<rect class="box" x="330" y="92" width="200" height="48" rx="8"/><text class="t" x="430" y="121" text-anchor="middle">Storage · another region</text>' +
+        '<text class="s" x="320" y="188" text-anchor="middle">Resources can be in different regions from each other and from the group.</text>' +
+        '<text class="s" x="320" y="208" text-anchor="middle">Moving a group does not change a resource\'s region.</text>' +
+        '</svg></div>';
+    }
+    if (id === "school-hierarchy") {
+      return '<div class="diagram" role="img" aria-label="School-district analogy: district office, schools, classrooms, desks">' +
+        '<svg viewBox="0 0 640 280" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect class="panel" x="190" y="8" width="260" height="42" rx="10"/><text class="t" x="320" y="34" text-anchor="middle">District office · management group</text>' +
+        '<line class="line" x1="240" y1="50" x2="150" y2="78"/><line class="line" x1="400" y1="50" x2="490" y2="78"/>' +
+        '<rect class="box" x="40" y="78" width="220" height="42" rx="8"/><text class="t" x="150" y="104" text-anchor="middle">School A · subscription</text>' +
+        '<rect class="box" x="380" y="78" width="220" height="42" rx="8"/><text class="t" x="490" y="104" text-anchor="middle">School B · subscription</text>' +
+        '<line class="line" x1="100" y1="120" x2="70" y2="148"/><line class="line" x1="200" y1="120" x2="230" y2="148"/>' +
+        '<line class="line" x1="440" y1="120" x2="410" y2="148"/><line class="line" x1="540" y1="120" x2="570" y2="148"/>' +
+        '<rect class="box" x="16" y="148" width="108" height="42" rx="8"/><text class="s" x="70" y="174" text-anchor="middle">Classroom · RG</text>' +
+        '<rect class="box" x="176" y="148" width="108" height="42" rx="8"/><text class="s" x="230" y="174" text-anchor="middle">Classroom · RG</text>' +
+        '<rect class="box" x="356" y="148" width="108" height="42" rx="8"/><text class="s" x="410" y="174" text-anchor="middle">Classroom · RG</text>' +
+        '<rect class="box" x="516" y="148" width="108" height="42" rx="8"/><text class="s" x="570" y="174" text-anchor="middle">Classroom · RG</text>' +
+        '<line class="line" x1="70" y1="190" x2="70" y2="214"/><line class="line" x1="230" y1="190" x2="230" y2="214"/>' +
+        '<rect class="box" x="16" y="214" width="108" height="42" rx="8"/><text class="s" x="70" y="232" text-anchor="middle">Desks</text><text class="s" x="70" y="246" text-anchor="middle">VM / storage</text>' +
+        '<rect class="box" x="176" y="214" width="108" height="42" rx="8"/><text class="s" x="230" y="232" text-anchor="middle">Desks</text><text class="s" x="230" y="246" text-anchor="middle">VM / storage</text>' +
+        '</svg></div>';
+    }
+    if (id === "mg-nesting") {
+      return '<div class="diagram" role="img" aria-label="Nested management groups under a tenant root, with subscriptions at the leaves">' +
+        '<svg viewBox="0 0 640 300" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect class="panel" x="200" y="6" width="240" height="36" rx="8"/><text class="t" x="320" y="28" text-anchor="middle">Tenant Root Group</text>' +
+        '<line class="line" x1="250" y1="42" x2="150" y2="66"/><line class="line" x1="390" y1="42" x2="500" y2="66"/>' +
+        '<rect class="box" x="70" y="66" width="160" height="32" rx="8"/><text class="t" x="150" y="86" text-anchor="middle">Corp</text>' +
+        '<rect class="box" x="420" y="66" width="160" height="32" rx="8"/><text class="t" x="500" y="86" text-anchor="middle">Sandbox</text>' +
+        '<line class="line" x1="110" y1="98" x2="70" y2="122"/><line class="line" x1="190" y1="98" x2="230" y2="122"/>' +
+        '<line class="line" x1="500" y1="98" x2="500" y2="122"/>' +
+        '<rect class="box" x="10" y="122" width="120" height="32" rx="8"/><text class="s" x="70" y="142" text-anchor="middle">Production</text>' +
+        '<rect class="box" x="170" y="122" width="120" height="32" rx="8"/><text class="s" x="230" y="142" text-anchor="middle">Non-Production</text>' +
+        '<rect class="box" x="420" y="122" width="160" height="32" rx="8"/><text class="s" x="500" y="142" text-anchor="middle">Experiments · sub</text>' +
+        '<line class="line" x1="50" y1="154" x2="30" y2="178"/><line class="line" x1="90" y1="154" x2="110" y2="178"/>' +
+        '<line class="line" x1="230" y1="154" x2="230" y2="178"/>' +
+        '<rect class="box" x="0" y="178" width="80" height="40" rx="8"/><text class="s" x="40" y="194" text-anchor="middle">Shop-Prod</text><text class="s" x="40" y="208" text-anchor="middle">sub</text>' +
+        '<rect class="box" x="90" y="178" width="80" height="40" rx="8"/><text class="s" x="130" y="194" text-anchor="middle">HR-Prod</text><text class="s" x="130" y="208" text-anchor="middle">sub</text>' +
+        '<rect class="box" x="190" y="178" width="80" height="40" rx="8"/><text class="s" x="230" y="194" text-anchor="middle">Shop-Dev</text><text class="s" x="230" y="208" text-anchor="middle">sub</text>' +
+        '<text class="s" x="320" y="246" text-anchor="middle">Management groups nest up to six levels below the root.</text>' +
+        '<text class="s" x="320" y="266" text-anchor="middle">A rule applied at Corp flows down through Production and Non-Production.</text>' +
+        '<text class="s" x="320" y="286" text-anchor="middle">Sandbox is a sibling of Corp, so that rule does not apply there.</text>' +
+        '</svg></div>';
+    }
+    if (id === "authn-authz") {
+      return '<div class="diagram" role="img" aria-label="Authentication proves who you are, then authorization decides what you can do">' +
+        '<svg viewBox="0 0 640 200" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect class="panel" x="40" y="36" width="240" height="100" rx="14"/>' +
+        '<text class="t" x="160" y="72" text-anchor="middle">1. Authentication</text>' +
+        '<text class="s" x="160" y="96" text-anchor="middle">AuthN · who you are</text>' +
+        '<text class="s" x="160" y="116" text-anchor="middle">password, fingerprint</text>' +
+        '<line class="line" x1="280" y1="86" x2="360" y2="86"/>' +
+        '<rect class="panel" x="360" y="36" width="240" height="100" rx="14"/>' +
+        '<text class="t" x="480" y="72" text-anchor="middle">2. Authorization</text>' +
+        '<text class="s" x="480" y="96" text-anchor="middle">AuthZ · what you can do</text>' +
+        '<text class="s" x="480" y="116" text-anchor="middle">once you are already in</text>' +
+        '<text class="s" x="320" y="168" text-anchor="middle">Entra ID is not the same as Active Directory Domain Services.</text>' +
+        '<text class="s" x="320" y="188" text-anchor="middle">It does not use Group Policy the way on-premises AD does.</text>' +
+        '</svg></div>';
+    }
+    if (id === "mfa-factors") {
+      return '<div class="diagram" role="img" aria-label="MFA needs factors from at least two of three categories">' +
+        '<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect class="box" x="24" y="28" width="184" height="100" rx="12"/><text class="t" x="116" y="64" text-anchor="middle">Something you know</text><text class="s" x="116" y="92" text-anchor="middle">password or PIN</text>' +
+        '<rect class="box" x="228" y="28" width="184" height="100" rx="12"/><text class="t" x="320" y="64" text-anchor="middle">Something you have</text><text class="s" x="320" y="88" text-anchor="middle">phone, Authenticator,</text><text class="s" x="320" y="106" text-anchor="middle">or a security key</text>' +
+        '<rect class="box" x="432" y="28" width="184" height="100" rx="12"/><text class="t" x="524" y="64" text-anchor="middle">Something you are</text><text class="s" x="524" y="92" text-anchor="middle">fingerprint or face</text>' +
+        '<text class="s" x="320" y="160" text-anchor="middle">MFA needs factors from at least two different categories.</text>' +
+        '<text class="s" x="320" y="180" text-anchor="middle">A password plus a security question is not MFA — both are something you know.</text>' +
+        '<text class="s" x="320" y="200" text-anchor="middle">Passwordless options include Windows Hello, Authenticator, and FIDO2 keys.</text>' +
+        '</svg></div>';
+    }
+    if (id === "conditional-access-flow") {
+      return '<div class="diagram" role="img" aria-label="Conditional Access runs after the first authentication step and then decides">' +
+        '<svg viewBox="0 0 640 220" xmlns="http://www.w3.org/2000/svg">' +
+        '<rect class="box" x="16" y="44" width="140" height="80" rx="10"/><text class="t" x="86" y="76" text-anchor="middle">First sign-in</text><text class="s" x="86" y="98" text-anchor="middle">authentication</text>' +
+        '<line class="line" x1="156" y1="84" x2="196" y2="84"/>' +
+        '<rect class="panel" x="196" y="28" width="220" height="112" rx="12"/><text class="t" x="306" y="58" text-anchor="middle">Conditional Access</text><text class="s" x="306" y="82" text-anchor="middle">if these signals,</text><text class="s" x="306" y="100" text-anchor="middle">then this decision</text><text class="s" x="306" y="122" text-anchor="middle">needs P1 or higher</text>' +
+        '<line class="line" x1="416" y1="84" x2="456" y2="84"/>' +
+        '<rect class="box" x="456" y="16" width="168" height="152" rx="12"/>' +
+        '<text class="t" x="540" y="44" text-anchor="middle">Decision</text>' +
+        '<text class="s" x="540" y="70" text-anchor="middle">allow access</text>' +
+        '<text class="s" x="540" y="90" text-anchor="middle">require MFA</text>' +
+        '<text class="s" x="540" y="110" text-anchor="middle">require a device</text>' +
+        '<text class="s" x="540" y="130" text-anchor="middle">or block access</text>' +
+        '<text class="s" x="320" y="176" text-anchor="middle">It runs after the first step of authentication, not as a firewall before sign-in.</text>' +
+        '<text class="s" x="320" y="196" text-anchor="middle">Start policies in report-only mode and always exclude a break-glass account.</text>' +
+        '</svg></div>';
+    }
     return "";
   }
 
   /* more in next parts */
-  window.__AZ = { escapeHtml: escapeHtml, inline: inline, md: md, norm: norm, scoreWritten: scoreWritten, loadState: loadState, saveState: saveState, addMissed: addMissed, clearMissed: clearMissed, topicById: topicById, practiceById: practiceById, challengeById: challengeById, officeById: officeById, parseRoute: parseRoute, go: go, diagramSvg: diagramSvg, getState: function(){return state;}, setState: function(s){state=s;}, STORAGE: STORAGE };
+  window.__AZ = { escapeHtml: escapeHtml, inline: inline, md: md, norm: norm, scoreWritten: scoreWritten, loadState: loadState, saveState: saveState, addMissed: addMissed, clearMissed: clearMissed, topicById: topicById, practiceById: practiceById, challengeById: challengeById, officeById: officeById, allWeeks: allWeeks, weekByNumber: weekByNumber, weekById: weekById, weekOfTopic: weekOfTopic, weekOfPractice: weekOfPractice, weekOfChallenge: weekOfChallenge, weekOfOffice: weekOfOffice, hrefWeek: hrefWeek, setActiveWeek: setActiveWeek, activeWeek: activeWeek, parseRoute: parseRoute, go: go, diagramSvg: diagramSvg, getState: function(){return state;}, setState: function(s){state=s;}, STORAGE: STORAGE };
 })();
 
 (function () {
@@ -276,6 +458,98 @@
   function state() { return az.getState(); }
   function md(s) { return az.md(s); }
   function go(p) { az.go(p); }
+
+  function week() { return az.activeWeek(); }
+  function wHref(tail) { return az.hrefWeek(week(), tail); }
+  function weekCrumb() {
+    var w = week();
+    return { href: wHref(""), label: "Week " + w.number };
+  }
+  function courseCrumbs(rest) {
+    return [{ href: "#/", label: "Course" }, weekCrumb()].concat(rest || []);
+  }
+  function topicsOf(w) { return ((w || week()).topics) || []; }
+  function practiceOf(w) { return ((w || week()).practice) || []; }
+  function challengesOf(w) { return ((w || week()).challenges) || []; }
+  function officeOf(w) { return ((w || week()).officeHours) || []; }
+  function mdWithDiagrams(src) {
+    var html = md(src || "");
+    return html.replace(/<p>\s*%%DIAGRAM\s+([\w-]+)\s*%%\s*<\/p>/gi, function (_, id) {
+      return az.diagramSvg(id);
+    });
+  }
+  function missedFor(w) {
+    var s = state();
+    w = w || week();
+    var prac = {};
+    practiceOf(w).forEach(function (q) { prac[q.id] = true; });
+    var chal = {};
+    challengesOf(w).forEach(function (c) { chal[c.id] = true; });
+    var quizIds = {};
+    if (w.quiz) {
+      (w.quiz.questions || []).forEach(function (q) { quizIds[q.id] = true; quizIds["quiz-" + q.id] = true; });
+      if (w.quiz.bonus) { quizIds[w.quiz.bonus.id] = true; quizIds["quiz-" + w.quiz.bonus.id] = true; }
+    }
+    return (s.missed || []).filter(function (id) {
+      if (prac[id]) return true;
+      if (id.indexOf("challenge-") === 0 && chal[id.slice(10)]) return true;
+      if (quizIds[id]) return true;
+      return false;
+    });
+  }
+  function progressFor(w) {
+    var s = state();
+    w = w || week();
+    var topics = topicsOf(w);
+    var practice = practiceOf(w);
+    var challenges = challengesOf(w);
+    var labSteps = (w.lab && w.lab.steps) || [];
+    var quizQs = (w.quiz && w.quiz.questions) || [];
+    var seen = topics.filter(function (t) { return s.seen[t.id]; }).length;
+    var pracDone = practice.filter(function (q) { return s.practice[q.id] && s.practice[q.id].result && s.practice[q.id].result !== "open"; }).length;
+    var chalDone = challenges.filter(function (c) { return s.challenges[c.id] && s.challenges[c.id].result; }).length;
+    var labDone = labSteps.filter(function (st) { return s.lab[st.id]; }).length;
+    var quizAnswered = quizQs.filter(function (q) { return s.quiz.results[q.id]; }).length;
+    return {
+      seen: seen, topics: topics.length,
+      pracDone: pracDone, prac: practice.length,
+      chalDone: chalDone, chal: challenges.length,
+      labDone: labDone, lab: labSteps.length,
+      quizAnswered: quizAnswered, quiz: quizQs.length,
+      missed: missedFor(w).length,
+      hasQuiz: !!w.quiz,
+      hasLab: !!(w.lab && w.lab.steps && w.lab.steps.length),
+      labNote: !!w.labNote
+    };
+  }
+  function syncWeekNav(w) {
+    w = w || week();
+    if (w) az.setActiveWeek(w);
+    document.querySelectorAll("[data-week]").forEach(function (el) {
+      el.classList.toggle("is-on", w && Number(el.getAttribute("data-week")) === w.number);
+    });
+    document.querySelectorAll("[data-nav-href]").forEach(function (el) {
+      var tail = el.getAttribute("data-nav-href");
+      if (tail === "" || tail === "home") el.setAttribute("href", w ? wHref("") : "#/");
+      else el.setAttribute("href", wHref(tail));
+    });
+  }
+  function practiceMeta(p) {
+    var parts = [];
+    if (p.prac) parts.push(p.prac + (p.prac === 1 ? " check" : " checks"));
+    if (p.hasQuiz) parts.push(p.quiz + "-question quiz");
+    if (p.missed) return p.missed + " to retry";
+    return parts.join(" · ") || "Practice this week";
+  }
+  function labMeta(p, w) {
+    if (p.hasLab) return "Checklist saves on this device";
+    return "A short note from the original lesson";
+  }
+  function learnMeta(w) {
+    var n = topicsOf(w).length;
+    return n + (n === 1 ? " concept card" : " concept cards");
+  }
+
 
   function icon(name) {
     var paths = {
@@ -308,80 +582,114 @@
     }).join(" <span aria-hidden=\"true\">/</span> ");
   }
 
-  function progress() {
-    var s = state();
-    var seen = COURSE.topics.filter(function (t) { return s.seen[t.id]; }).length;
-    var pracDone = COURSE.practice.filter(function (p) { return s.practice[p.id] && s.practice[p.id].result; }).length;
-    var chalDone = COURSE.challenges.filter(function (c) { return s.challenges[c.id] && s.challenges[c.id].result; }).length;
-    var labDone = COURSE.lab.steps.filter(function (st) { return s.lab[st.id]; }).length;
-    var quizAnswered = COURSE.quiz.questions.filter(function (q) { return s.quiz.results[q.id]; }).length;
-    return {
-      seen: seen, topics: COURSE.topics.length,
-      pracDone: pracDone, prac: COURSE.practice.length,
-      chalDone: chalDone, chal: COURSE.challenges.length,
-      labDone: labDone, lab: COURSE.lab.steps.length,
-      quizAnswered: quizAnswered, quiz: COURSE.quiz.questions.length,
-      missed: s.missed.length
-    };
+  function progress(w) {
+    return progressFor(w || week());
   }
 
   function topicPills(active) {
-    return '<nav class="topic-pills" aria-label="Week 1 topics">' + COURSE.topics.map(function (t) {
-      return '<a href="#/learn/' + t.id + '"' + (t.id === active ? ' class="is-on"' : "") + ">0" + t.number + " " + az.escapeHtml(t.title.replace(/\(.*\)/, "").trim()) + "</a>";
+    var w = week();
+    return '<nav class="topic-pills" aria-label="Week ' + w.number + ' topics">' + topicsOf(w).map(function (t) {
+      return '<a href="' + wHref("learn/" + t.id) + '"' + (t.id === active ? ' class="is-on"' : "") + ">0" + t.number + " " + az.escapeHtml(t.title.replace(/\(.*\)/, "").trim()) + "</a>";
     }).join("") + "</nav>";
   }
 
-  function renderHome() {
+  function weekProgressLine(p) {
+    var bits = [
+      '<span class="stat"><strong>' + p.seen + "/" + p.topics + "</strong> topics read</span>",
+      '<span class="stat"><strong>' + p.pracDone + "/" + p.prac + "</strong> check questions</span>"
+    ];
+    if (p.hasQuiz) bits.push('<span class="stat"><strong>' + p.quizAnswered + "/" + p.quiz + "</strong> quiz answered</span>");
+    bits.push('<span class="stat"><strong>' + p.chalDone + "/" + p.chal + "</strong> challenges</span>");
+    if (p.hasLab) bits.push('<span class="stat"><strong>' + p.labDone + "/" + p.lab + "</strong> lab steps</span>");
+    return '<div class="progress-row">' + bits.join("") + "</div>";
+  }
+
+  function renderCourseHome() {
     setActiveNav("home");
-    crumbs([{ label: "Week 1" }, { label: "Cloud concepts" }]);
-    var p = progress();
+    crumbs([{ label: "Course" }, { label: "AZ-900 + AZ-104" }]);
+    document.querySelectorAll("[data-week]").forEach(function (el) { el.classList.remove("is-on"); });
+    var weeks = az.allWeeks();
+    var totals = { seen: 0, topics: 0, pracDone: 0, prac: 0, chalDone: 0, chal: 0 };
+    weeks.forEach(function (w) {
+      var p = progressFor(w);
+      totals.seen += p.seen; totals.topics += p.topics;
+      totals.pracDone += p.pracDone; totals.prac += p.prac;
+      totals.chalDone += p.chalDone; totals.chal += p.chal;
+    });
+    var cards = weeks.map(function (w) {
+      var p = progressFor(w);
+      return '<a class="tile" href="#/week/' + w.number + '"><h3>Week ' + w.number + ": " + az.escapeHtml(w.title) + "</h3><p>" + az.escapeHtml(w.blurb || "") + "</p>" +
+        weekProgressLine(p) +
+        '<div class="meta">' + (p.seen || p.pracDone || p.chalDone ? "Continue" : "Open this week") + "</div></a>";
+    }).join("");
     main.innerHTML =
       '<section class="hero">' +
-        '<p class="kicker">AZ-900 + AZ-104 · Week 1 prototype</p>' +
-        '<h1>Cloud concepts, without the wiki slog</h1>' +
-        '<p class="lede">' + md(COURSE.week.intro).replace(/^<p>/, "").replace(/<\/p>$/, "") + "</p>" +
+        '<p class="kicker">AZ-900 + AZ-104</p>' +
+        '<h1>Azure study, without the wiki slog</h1>' +
+        '<p class="lede">Learn the concept cards, try the check questions, then work the exam traps and portal scenarios. Each week keeps its own office-hours chat, separate from the lessons.</p>' +
         '<div class="progress-row">' +
-          '<span class="stat"><strong>' + p.seen + "/" + p.topics + "</strong> topics read</span>" +
-          '<span class="stat"><strong>' + p.pracDone + "/" + p.prac + "</strong> check questions</span>" +
-          '<span class="stat"><strong>' + p.quizAnswered + "/" + p.quiz + "</strong> quiz answered</span>" +
-          '<span class="stat"><strong>' + p.chalDone + "/" + p.chal + "</strong> challenges</span>" +
-          '<span class="stat"><strong>' + p.labDone + "/" + p.lab + "</strong> lab steps</span>" +
+          '<span class="stat"><strong>' + weeks.length + "</strong> study weeks</span>" +
+          '<span class="stat"><strong>' + totals.seen + "/" + totals.topics + "</strong> topics read</span>" +
+          '<span class="stat"><strong>' + totals.pracDone + "/" + totals.prac + "</strong> check questions</span>" +
+          '<span class="stat"><strong>' + totals.chalDone + "/" + totals.chal + "</strong> challenges</span>" +
         "</div>" +
       "</section>" +
+      '<h2 class="page-title" style="font-size:1.4rem">Weeks</h2>' +
+      '<div class="cards">' + cards + "</div>";
+  }
+
+  function renderWeekHome() {
+    var w = week();
+    setActiveNav("home");
+    crumbs(courseCrumbs([{ label: w.title }]));
+    var p = progressFor(w);
+    var topics = topicsOf(w);
+    var first = topics[0];
+    var labCopy = p.hasLab
+      ? "Create the free account, open the portal, look around — and create no resources yet."
+      : "The original site does not include a full lab for this week. A short note from the lesson is here.";
+    var practiceCopy = w.quiz
+      ? "Check questions and the review quiz. Answers stay hidden until you try."
+      : "Check questions from this week's lessons. Answers stay hidden until you try.";
+    main.innerHTML =
+      '<section class="hero">' +
+        '<p class="kicker">AZ-900 + AZ-104 · Week ' + w.number + "</p>" +
+        "<h1>" + az.escapeHtml(w.title) + "</h1>" +
+        '<p class="lede">' + (w.intro ? md(w.intro).replace(/^<p>/, "").replace(/<\/p>$/, "") : "") + "</p>" +
+        weekProgressLine(p) +
+      "</section>" +
       '<div class="cards">' +
-        '<a class="tile" href="#/learn/' + COURSE.topics[0].id + '"><h3>Learn</h3><p>Six concept cards: definition, analogy, AZ-900 vs AZ-104, and the exam trap.</p><div class="meta">Start with topic 1</div></a>' +
-        '<a class="tile" href="#/practice"><h3>Practice</h3><p>Check questions and the Week 1 review quiz. Answers stay hidden until you try.</p><div class="meta">' + (p.missed ? p.missed + " to retry" : "8 checks · 10-question quiz") + "</div></a>" +
-        '<a class="tile" href="#/challenges"><h3>Challenges</h3><p>Spot the exam trap, then short “what would you do in the portal?” scenarios.</p><div class="meta">' + p.chal + " challenges</div></a>" +
-        '<a class="tile" href="#/lab"><h3>Lab</h3><p>Create the free account, open the portal, look around — and create no resources yet.</p><div class="meta">Checklist saves on this device</div></a>' +
-      "</div>" +
-      '<section class="upcoming">' +
-        "<h2 class=\"page-title\" style=\"font-size:1.4rem\">This course, later</h2>" +
-        '<p class="lede">Week 1 is the prototype. Weeks 2 and 3 will use the same Learn / Practice / Challenges / Lab layout, not another chat wiki.</p>' +
-        '<div class="cards">' +
-          COURSE.upcoming.map(function (w) {
-            return '<div class="tile"><h3>Week ' + w.number + ": " + az.escapeHtml(w.title) + '</h3><p>' + az.escapeHtml(w.blurb) + '</p><div class="meta lock">Coming next</div></div>';
-          }).join("") +
-          '<a class="tile" href="#/office"><h3>Office hours</h3><p>The original instructor and learner chat, kept separate from the lessons.</p><div class="meta">Optional archive</div></a>' +
-        "</div>" +
-      "</section>";
+        '<a class="tile" href="' + (first ? wHref("learn/" + first.id) : wHref("learn")) + '"><h3>Learn</h3><p>Concept cards: definition, analogy, AZ-900 vs AZ-104, and the exam trap.</p><div class="meta">' + learnMeta(w) + "</div></a>" +
+        '<a class="tile" href="' + wHref("practice") + '"><h3>Practice</h3><p>' + practiceCopy + '</p><div class="meta">' + practiceMeta(p) + "</div></a>" +
+        '<a class="tile" href="' + wHref("challenges") + '"><h3>Challenges</h3><p>Spot the exam trap, then short “what would you do in the portal?” scenarios.</p><div class="meta">' + p.chal + " challenges</div></a>" +
+        '<a class="tile" href="' + wHref("lab") + '"><h3>Lab</h3><p>' + labCopy + '</p><div class="meta">' + labMeta(p, w) + "</div></a>" +
+        '<a class="tile" href="' + wHref("office") + '"><h3>Office hours</h3><p>The original instructor and learner chat for this week, kept separate from the lessons.</p><div class="meta">Optional archive</div></a>' +
+      "</div>";
+  }
+
+  function renderHome() {
+    renderCourseHome();
   }
 
   function renderLearn(id) {
-    var topic = az.topicById(id) || COURSE.topics[0];
+    var w = week();
+    var topic = az.topicById(id) || topicsOf(w)[0];
+    if (!topic) { renderWeekHome(); return; }
     id = topic.id;
     setActiveNav("learn");
-    crumbs([{ href: "#/", label: "Week 1" }, { href: "#/learn/" + id, label: "Learn" }, { label: topic.title }]);
+    crumbs(courseCrumbs([{ href: wHref("learn/" + id), label: "Learn" }, { label: topic.title }]));
     state().seen[id] = true;
     az.saveState();
-    var idx = COURSE.topics.findIndex(function (t) { return t.id === id; });
-    var prev = COURSE.topics[idx - 1];
-    var next = COURSE.topics[idx + 1];
+    var list = topicsOf(w);
+    var idx = list.findIndex(function (t) { return t.id === id; });
+    var prev = list[idx - 1];
+    var next = list[idx + 1];
     var practiceLinks = (topic.practiceIds || []).map(function (pid) {
-      return '<a class="btn primary" href="#/practice/' + pid + '">Practice the check question</a>';
+      return '<a class="btn primary" href="' + wHref("practice/" + pid) + '">Practice the check question</a>';
     }).join("");
     main.innerHTML =
       topicPills(id) +
-      '<p class="kicker">Topic ' + topic.number + " of 6</p>" +
+      '<p class="kicker">Topic ' + topic.number + " of " + list.length + "</p>" +
       '<h1 class="page-title">' + az.escapeHtml(topic.title) + "</h1>" +
       '<p class="lede">' + az.escapeHtml(topic.short) + "</p>" +
       '<div class="concept">' +
@@ -392,16 +700,16 @@
           '<section class="block card az104" id="az-104"><div class="label">AZ-104 level</div><div class="body prose">' + md(topic.az104) + "</div></section>" +
         "</div>" +
         (topic.diagram ? az.diagramSvg(topic.diagram) : "") +
-        (topic.deeper ? '<section class="block card deeper" id="deeper"><div class="label">' + az.escapeHtml(topic.deeperTitle || "Going further") + '</div><div class="body prose">' + md(topic.deeper) + "</div></section>" : "") +
+        (topic.deeper ? '<section class="block card deeper" id="deeper"><div class="label">' + az.escapeHtml(topic.deeperTitle || "Going further") + '</div><div class="body prose">' + mdWithDiagrams(topic.deeper) + "</div></section>" : "") +
         '<section class="block card trap" id="exam-trap"><div class="label">Exam trap</div><div class="body prose"><p><strong>' + az.escapeHtml(topic.examTrap.title) + "</strong></p>" + md(topic.examTrap.text) + "</div></section>" +
       "</div>" +
       '<div class="actions" style="margin-top:18px">' + practiceLinks +
-        '<a class="btn" href="#/office/' + id + '">Office hours for this topic</a>' +
+        '<a class="btn" href="' + wHref("office/" + id) + '">Office hours for this topic</a>' +
       "</div>" +
       '<nav class="pager">' +
-        (prev ? '<a href="#/learn/' + prev.id + '"><span>Previous</span><strong>' + az.escapeHtml(prev.title) + "</strong></a>" : "<span></span>") +
-        (next ? '<a class="next" href="#/learn/' + next.id + '"><span>Next</span><strong>' + az.escapeHtml(next.title) + "</strong></a>" :
-          '<a class="next" href="#/practice"><span>Theory is done</span><strong>Practice Week 1</strong></a>') +
+        (prev ? '<a href="' + wHref("learn/" + prev.id) + '"><span>Previous</span><strong>' + az.escapeHtml(prev.title) + "</strong></a>" : "<span></span>") +
+        (next ? '<a class="next" href="' + wHref("learn/" + next.id) + '"><span>Next</span><strong>' + az.escapeHtml(next.title) + "</strong></a>" :
+          '<a class="next" href="' + wHref("practice") + '"><span>Theory is done</span><strong>Practice Week ' + w.number + "</strong></a>") +
       "</nav>";
     var hash = location.hash;
     var frag = hash.indexOf("exam-trap") !== -1 ? "exam-trap" : (hash.split("#")[2] || "");
@@ -410,37 +718,63 @@
   }
 
   function renderPracticeHub() {
+    var w = week();
     setActiveNav("practice");
-    crumbs([{ href: "#/", label: "Week 1" }, { label: "Practice" }]);
+    crumbs(courseCrumbs([{ label: "Practice" }]));
     var s = state();
-    var p = progress();
-    var list = COURSE.practice.map(function (q) {
+    var p = progressFor(w);
+    var missed = missedFor(w);
+    var list = practiceOf(w).map(function (q) {
       var rec = s.practice[q.id];
       var topic = az.topicById(q.topicId);
-      var mark = rec && rec.result ? rec.result : "not tried";
-      return '<a class="tile" href="#/practice/' + q.id + '"><h3>' + az.escapeHtml(topic ? topic.title : q.title) + "</h3><p>" + az.escapeHtml(q.title) + '</p><div class="meta">' + mark + "</div></a>";
+      var mark = rec && rec.result ? (rec.result === "open" ? "attempted" : rec.result) : "not tried";
+      return '<a class="tile" href="' + wHref("practice/" + q.id) + '"><h3>' + az.escapeHtml(topic ? topic.title : q.title) + "</h3><p>" + az.escapeHtml(q.title) + '</p><div class="meta">' + mark + "</div></a>";
     }).join("");
+    var lede = w.quiz
+      ? "Each topic has a check question. This week also has a review quiz. Feedback stays hidden until you answer. Missed items can be tried again."
+      : "Each topic has a check question. Feedback stays hidden until you answer. Missed items can be tried again.";
+    var stats = '<div class="progress-row"><span class="stat"><strong>' + p.pracDone + '/' + p.prac + '</strong> checks</span>';
+    if (p.hasQuiz) stats += '<span class="stat"><strong>' + p.quizAnswered + '/' + p.quiz + '</strong> quiz</span>';
+    if (p.missed) stats += '<span class="stat"><strong>' + p.missed + "</strong> to retry</span>";
+    stats += "</div>";
+    var extras = "";
+    if (w.quiz) {
+      extras += '<a class="tile" href="' + wHref("practice/quiz") + '"><h3>Week ' + w.number + " review quiz</h3><p>" + az.escapeHtml(w.quiz.intro) + '</p><div class="meta">' + (w.quiz.questions || []).length + " questions" + (w.quiz.bonus ? " + bonus" : "") + "</div></a>";
+    }
+    if (missed.length) {
+      extras += '<a class="tile" href="' + wHref("practice/review") + '"><h3>Retry missed items</h3><p>Come back to questions from this week that you missed or only partly got.</p><div class="meta">' + missed.length + " waiting</div></a>";
+    }
     main.innerHTML =
-      '<p class="kicker">Practice</p>' +
+      '<p class="kicker">Practice · Week ' + w.number + "</p>" +
       '<h1 class="page-title">Try it before you see the answer</h1>' +
-      '<p class="lede">Each topic has a check question. The Week 1 review quiz is 10 questions plus a bonus. Feedback stays hidden until you answer. Missed items can be tried again.</p>' +
-      '<div class="progress-row"><span class="stat"><strong>' + p.pracDone + '/' + p.prac + '</strong> checks</span><span class="stat"><strong>' + p.quizAnswered + '/' + p.quiz + '</strong> quiz</span>' +
-      (p.missed ? '<span class="stat"><strong>' + p.missed + "</strong> to retry</span>" : "") + "</div>" +
-      '<div class="cards" style="margin-bottom:22px">' +
-        '<a class="tile" href="#/practice/quiz"><h3>Week 1 review quiz</h3><p>' + COURSE.quiz.intro + '</p><div class="meta">10 questions + bonus</div></a>' +
-        (s.missed.length ? '<a class="tile" href="#/practice/review"><h3>Retry missed items</h3><p>Come back to questions you missed or only partly got.</p><div class="meta">' + s.missed.length + " waiting</div></a>" : "") +
-      "</div>" +
+      '<p class="lede">' + lede + "</p>" +
+      stats +
+      (extras ? '<div class="cards" style="margin-bottom:22px">' + extras + "</div>" : "") +
       "<h2 class=\"page-title\" style=\"font-size:1.4rem\">Check questions</h2>" +
       '<div class="cards">' + list + "</div>";
   }
 
   window.__AZ.renderHome = renderHome;
+  window.__AZ.renderWeekHome = renderWeekHome;
+  window.__AZ.renderCourseHome = renderCourseHome;
   window.__AZ.renderLearn = renderLearn;
   window.__AZ.renderPracticeHub = renderPracticeHub;
   window.__AZ.setActiveNav = setActiveNav;
   window.__AZ.crumbs = crumbs;
   window.__AZ.progress = progress;
+  window.__AZ.progressFor = progressFor;
   window.__AZ.icon = icon;
+  window.__AZ.week = week;
+  window.__AZ.wHref = wHref;
+  window.__AZ.weekCrumb = weekCrumb;
+  window.__AZ.courseCrumbs = courseCrumbs;
+  window.__AZ.topicsOf = topicsOf;
+  window.__AZ.practiceOf = practiceOf;
+  window.__AZ.challengesOf = challengesOf;
+  window.__AZ.officeOf = officeOf;
+  window.__AZ.mdWithDiagrams = mdWithDiagrams;
+  window.__AZ.missedFor = missedFor;
+  window.__AZ.syncWeekNav = syncWeekNav;
   })();
 
 (function () {
@@ -448,16 +782,22 @@
   var COURSE = window.COURSE;
   var az = window.__AZ;
   var main = document.getElementById("main");
+  function week() { return az.week(); }
+  function wHref(tail) { return az.wHref(tail); }
+  function courseCrumbs(rest) { return az.courseCrumbs(rest); }
+  function practiceOf(w) { return az.practiceOf(w); }
 
   function resultLabel(r) {
     if (r === "correct") return "Looks right";
     if (r === "partial") return "Close — have another look";
     if (r === "wrong") return "Not quite";
+    if (r === "open") return "Attempt saved";
     return "Have a go";
   }
   function resultClass(r) {
     if (r === "correct") return "correct";
     if (r === "partial") return "partial";
+    if (r === "open") return "open";
     return "wrong";
   }
 
@@ -473,12 +813,19 @@
     var q = az.practiceById(id);
     if (!q) { az.renderPracticeHub(); return; }
     var topic = az.topicById(q.topicId);
+    var w = week();
     az.setActiveNav("practice");
-    az.crumbs([{ href: "#/", label: "Week 1" }, { href: "#/practice", label: "Practice" }, { label: topic ? topic.title : q.title }]);
+    az.crumbs(courseCrumbs([{ href: wHref("practice"), label: "Practice" }, { label: topic ? topic.title : q.title }]));
     var rec = az.getState().practice[q.id];
-    var idx = COURSE.practice.findIndex(function (x) { return x.id === q.id; });
-    var next = COURSE.practice[idx + 1];
+    var list = practiceOf(w);
+    var idx = list.findIndex(function (x) { return x.id === q.id; });
+    var next = list[idx + 1];
     var answered = rec && rec.result;
+    var nextLink = next
+      ? '<a class="next" href="' + wHref("practice/" + next.id) + '"><span>Next</span><strong>' + az.escapeHtml((az.topicById(next.topicId) || {}).title || next.title) + "</strong></a>"
+      : (w.quiz
+          ? '<a class="next" href="' + wHref("practice/quiz") + '"><span>Next</span><strong>Week ' + w.number + " review quiz</strong></a>"
+          : "");
     var body =
       '<p class="kicker">' + az.escapeHtml(q.title) + (topic ? " · Topic " + topic.number : "") + "</p>" +
       '<h1 class="page-title">' + az.escapeHtml(topic ? topic.title : "Check question") + "</h1>" +
@@ -489,26 +836,33 @@
           '<textarea id="answer" name="answer" required placeholder="Answer in your own words">' + az.escapeHtml(rec && rec.answer || "") + "</textarea>" +
           '<div class="actions" style="margin-top:12px">' +
             (answered ? '<button class="btn" type="submit">Check again</button>' : '<button class="btn primary" type="submit">Check my answer</button>') +
-            (topic ? '<a class="btn ghost" href="#/learn/' + topic.id + '">Review the concept</a>' : "") +
+            (topic ? '<a class="btn ghost" href="' + wHref("learn/" + topic.id) + '">Review the concept</a>' : "") +
           "</div>" +
         "</form>" +
         (answered ? feedbackBox(rec.result, q.feedback, q.lookingFor) : "") +
       "</div>" +
       '<nav class="pager">' +
-        '<a href="#/practice"><span>All practice</span><strong>Check questions &amp; quiz</strong></a>' +
-        (next ? '<a class="next" href="#/practice/' + next.id + '"><span>Next</span><strong>' + az.escapeHtml((az.topicById(next.topicId) || {}).title || next.title) + "</strong></a>" :
-          '<a class="next" href="#/practice/quiz"><span>Next</span><strong>Week 1 review quiz</strong></a>') +
+        '<a href="' + wHref("practice") + '"><span>All practice</span><strong>Check questions' + (w.quiz ? " &amp; quiz" : "") + "</strong></a>" +
+        nextLink +
       "</nav>";
     main.innerHTML = body;
     var form = document.getElementById("check-form");
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       var answer = document.getElementById("answer").value;
-      var result = az.scoreWritten(answer, q.rubric);
-      if (result === "empty") return;
+      var result;
+      if (q.noOfficialAnswer) {
+        if (!String(answer || "").trim()) return;
+        result = "open";
+      } else {
+        result = az.scoreWritten(answer, q.rubric);
+        if (result === "empty") return;
+      }
       var s = az.getState();
       s.practice[q.id] = { result: result, answer: answer, at: Date.now() };
-      if (result === "correct") az.clearMissed(q.id);
+      if (q.noOfficialAnswer) {
+        /* no official mark to score against */
+      } else if (result === "correct") az.clearMissed(q.id);
       else az.addMissed(q.id);
       az.saveState();
       renderCheck(q.id);
@@ -534,12 +888,14 @@
   }
 
   function renderQuiz() {
+    var w = week();
+    if (!w.quiz) { az.renderPracticeHub(); return; }
     var s = az.getState();
     az.setActiveNav("practice");
-    az.crumbs([{ href: "#/", label: "Week 1" }, { href: "#/practice", label: "Practice" }, { label: "Review quiz" }]);
+    az.crumbs(courseCrumbs([{ href: wHref("practice"), label: "Practice" }, { label: "Review quiz" }]));
     var mode = s.quiz.mode || "choices";
-    var questions = COURSE.quiz.questions;
-    var html = '<p class="kicker">Week 1</p><h1 class="page-title">Review quiz</h1><p class="lede">' + az.escapeHtml(COURSE.quiz.intro) + "</p>";
+    var questions = w.quiz.questions;
+    var html = '<p class="kicker">Week ' + w.number + '</p><h1 class="page-title">Review quiz</h1><p class="lede">' + az.escapeHtml(w.quiz.intro) + "</p>";
     html += '<div class="mode-toggle" role="group" aria-label="How to answer">' +
       '<button type="button" data-mode="choices"' + (mode === "choices" ? ' class="is-on"' : "") + ">Marked choices</button>" +
       '<button type="button" data-mode="written"' + (mode === "written" ? ' class="is-on"' : "") + ">Write short answers</button>" +
@@ -555,7 +911,7 @@
         if (res === "partial") partialCount += 1;
       }
       html += '<section class="q-card card" id="' + q.id + '" style="margin-bottom:14px">';
-      html += '<p class="kicker">Question ' + (i + 1) + " of 10</p>";
+      html += '<p class="kicker">Question ' + (i + 1) + " of " + questions.length + "</p>";
       html += '<div class="prose">' + az.md(q.prompt) + "</div>";
       if (mode === "written") {
         html += '<textarea data-quiz="' + q.id + '" placeholder="Short answer">' + az.escapeHtml(ans && ans.text || "") + "</textarea>";
@@ -597,7 +953,8 @@
     });
 
     // bonus
-    var b = COURSE.quiz.bonus;
+    var b = w.quiz.bonus;
+    if (b) {
     var bans = s.quiz.answers[b.id];
     var bres = s.quiz.results[b.id];
     html += '<section class="q-card card" id="' + b.id + '" style="margin-bottom:14px">';
@@ -625,11 +982,15 @@
       html += '<div class="actions"><button class="btn" type="button" data-retry="' + b.id + '">Try the bonus again</button></div>';
     }
     html += "</section>";
+    }
 
     if (answeredCount) {
+      var scoreNote = w.number === 1
+        ? "This is your attempt, not the 8.5/10 from the original lesson transcript. The bonus is scored separately."
+        : (w.quiz.bonus ? "The bonus is scored separately." : "This is your attempt on this week's review quiz.");
       html = '<div class="score-banner card"><h2>Your score so far: ' + correctCount + " / " + answeredCount +
         (partialCount ? " (plus " + partialCount + " close)" : "") +
-        "</h2><p>This is your attempt, not the 8.5/10 from the original lesson transcript. The bonus is scored separately.</p></div>" + html;
+        "</h2><p>" + scoreNote + "</p></div>" + html;
     }
 
     main.innerHTML = html;
@@ -669,7 +1030,7 @@
     main.querySelectorAll("[data-check]").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var qid = btn.getAttribute("data-check");
-        var q = COURSE.quiz.questions.find(function (x) { return x.id === qid; }) || (COURSE.quiz.bonus.id === qid ? COURSE.quiz.bonus : null);
+        var q = questions.find(function (x) { return x.id === qid; }) || (w.quiz.bonus && w.quiz.bonus.id === qid ? w.quiz.bonus : null);
         if (!q) return;
         var modeNow = az.getState().quiz.mode || "choices";
         var answerObj = az.getState().quiz.answers[qid] || {};
@@ -711,48 +1072,57 @@
   var COURSE = window.COURSE;
   var az = window.__AZ;
   var main = document.getElementById("main");
+  function week() { return az.week(); }
+  function wHref(tail) { return az.wHref(tail); }
+  function courseCrumbs(rest) { return az.courseCrumbs(rest); }
+  function challengesOf(w) { return az.challengesOf(w); }
+  function officeOf(w) { return az.officeOf(w); }
 
   function renderReview() {
+    var w = week();
     az.setActiveNav("practice");
-    az.crumbs([{ href: "#/", label: "Week 1" }, { href: "#/practice", label: "Practice" }, { label: "Retry missed" }]);
-    var missed = az.getState().missed.slice();
+    az.crumbs(courseCrumbs([{ href: wHref("practice"), label: "Practice" }, { label: "Retry missed" }]));
+    var missed = az.missedFor(w);
     if (!missed.length) {
-      main.innerHTML = '<h1 class="page-title">Nothing to retry</h1><p class="lede">When you miss a check question or quiz item, it will show up here.</p><p><a class="btn" href="#/practice">Back to practice</a></p>';
+      main.innerHTML = '<h1 class="page-title">Nothing to retry</h1><p class="lede">When you miss a check question or quiz item from this week, it will show up here.</p><p><a class="btn" href="' + wHref("practice") + '">Back to practice</a></p>';
       return;
     }
     var items = missed.map(function (id) {
       if (id.indexOf("quiz-") === 0) {
         var qid = id.slice(5);
-        var q = COURSE.quiz.questions.find(function (x) { return x.id === qid; }) || (COURSE.quiz.bonus.id === qid ? COURSE.quiz.bonus : null);
-        return '<a class="tile" href="#/practice/quiz"><h3>Quiz: ' + az.escapeHtml(qid) + "</h3><p>" + (q ? az.escapeHtml(q.prompt).slice(0, 140) : "") + '</p><div class="meta">Opens the quiz</div></a>';
+        var quiz = w.quiz || {};
+        var q = (quiz.questions || []).find(function (x) { return x.id === qid; }) || (quiz.bonus && quiz.bonus.id === qid ? quiz.bonus : null);
+        return '<a class="tile" href="' + wHref("practice/quiz") + '"><h3>Quiz: ' + az.escapeHtml(qid) + "</h3><p>" + (q ? az.escapeHtml(q.prompt).slice(0, 140) : "") + '</p><div class="meta">Opens the quiz</div></a>';
       }
       if (id.indexOf("challenge-") === 0) {
         var cid = id.slice(10);
         var c = az.challengeById(cid);
-        return '<a class="tile" href="#/challenges/' + cid + '"><h3>' + az.escapeHtml(c ? c.hook : cid) + "</h3><p>Challenge to retry</p></a>";
+        return '<a class="tile" href="' + wHref("challenges/" + cid) + '"><h3>' + az.escapeHtml(c ? c.hook : cid) + "</h3><p>Challenge to retry</p></a>";
       }
-      var p = az.practiceById(id);
-      var topic = p ? az.topicById(p.topicId) : null;
-      return '<a class="tile" href="#/practice/' + id + '"><h3>' + az.escapeHtml(topic ? topic.title : id) + "</h3><p>Check question to retry</p></a>";
+      var pr = az.practiceById(id);
+      var topic = pr ? az.topicById(pr.topicId) : null;
+      return '<a class="tile" href="' + wHref("practice/" + id) + '"><h3>' + az.escapeHtml(topic ? topic.title : id) + "</h3><p>Check question to retry</p></a>";
     }).join("");
-    main.innerHTML = '<p class="kicker">Practice</p><h1 class="page-title">Retry missed items</h1><p class="lede">These are questions you missed or only partly got. After a correct retry, they drop off this list.</p><div class="cards">' + items + "</div>";
+    main.innerHTML = '<p class="kicker">Practice · Week ' + w.number + '</p><h1 class="page-title">Retry missed items</h1><p class="lede">These are questions from this week that you missed or only partly got. After a correct retry, they drop off this list.</p><div class="cards">' + items + "</div>";
   }
 
   function renderChallengesHub() {
+    var w = week();
     az.setActiveNav("challenges");
-    az.crumbs([{ href: "#/", label: "Week 1" }, { label: "Challenges" }]);
+    az.crumbs(courseCrumbs([{ label: "Challenges" }]));
     var s = az.getState();
-    var traps = COURSE.challenges.filter(function (c) { return c.kind === "trap"; });
-    var portals = COURSE.challenges.filter(function (c) { return c.kind === "portal"; });
+    var list = challengesOf(w);
+    var traps = list.filter(function (c) { return c.kind === "trap"; });
+    var portals = list.filter(function (c) { return c.kind === "portal"; });
     function tile(c) {
       var done = s.challenges[c.id] && s.challenges[c.id].result;
-      return '<a class="tile" href="#/challenges/' + c.id + '"><span class="kind kind-' + c.kind + '">' + az.escapeHtml(c.title) + "</span><h3>" + az.escapeHtml(c.hook) + "</h3>" +
+      return '<a class="tile" href="' + wHref("challenges/" + c.id) + '"><span class="kind kind-' + c.kind + '">' + az.escapeHtml(c.title) + "</span><h3>" + az.escapeHtml(c.hook) + "</h3>" +
         (done ? '<div class="meta done-flag">' + (done === "correct" ? "Cleared" : "Try again") + "</div>" : '<div class="meta">Not tried yet</div>') + "</a>";
     }
     main.innerHTML =
-      '<p class="kicker">Challenges</p>' +
+      '<p class="kicker">Challenges · Week ' + w.number + "</p>" +
       '<h1 class="page-title">Spot the trap. Then think like you\'re in the portal.</h1>' +
-      '<p class="lede">Every card is grounded in Week 1 lesson text — no extra Azure facts invented for the game.</p>' +
+      '<p class="lede">Every card is grounded in Week ' + w.number + " lesson text — no extra Azure facts invented for the game.</p>" +
       "<h2 class=\"page-title\" style=\"font-size:1.35rem\">Exam traps</h2>" +
       '<div class="challenge-grid">' + traps.map(tile).join("") + "</div>" +
       "<h2 class=\"page-title\" style=\"font-size:1.35rem;margin-top:28px\">What would you do in the portal?</h2>" +
@@ -763,10 +1133,11 @@
     var c = az.challengeById(id);
     if (!c) { renderChallengesHub(); return; }
     az.setActiveNav("challenges");
-    az.crumbs([{ href: "#/", label: "Week 1" }, { href: "#/challenges", label: "Challenges" }, { label: c.hook }]);
+    az.crumbs(courseCrumbs([{ href: wHref("challenges"), label: "Challenges" }, { label: c.hook }]));
     var rec = az.getState().challenges[c.id];
-    var idx = COURSE.challenges.findIndex(function (x) { return x.id === id; });
-    var next = COURSE.challenges[idx + 1];
+    var list = challengesOf(week());
+    var idx = list.findIndex(function (x) { return x.id === id; });
+    var next = list[idx + 1];
     var html = '<p class="kicker kind-' + c.kind + '">' + az.escapeHtml(c.title) + "</p>";
     html += '<h1 class="page-title">' + az.escapeHtml(c.hook) + "</h1>";
     html += '<div class="q-card card"><div class="prose">' + az.md(c.body) + "</div>";
@@ -812,11 +1183,11 @@
       var tag = rec.result === "correct" ? "Cleared" : "Not quite";
       html += '<div class="feedback ' + fbClass + '"><span class="tag">' + tag + '</span><div class="prose">' + az.md(c.reveal) + "</div></div>";
       html += '<div class="actions"><button class="btn" type="button" id="challenge-retry">Try again</button>' +
-        (az.topicById(c.topicId) ? '<a class="btn ghost" href="#/learn/' + c.topicId + '#exam-trap">Review the concept</a>' : "") + "</div>";
+        (az.topicById(c.topicId) ? '<a class="btn ghost" href="' + wHref("learn/" + c.topicId) + '?focus=exam-trap">Review the concept</a>' : "") + "</div>";
     }
     html += "</div>";
-    html += '<nav class="pager"><a href="#/challenges"><span>All challenges</span><strong>Traps &amp; portal scenarios</strong></a>' +
-      (next ? '<a class="next" href="#/challenges/' + next.id + '"><span>Next</span><strong>' + az.escapeHtml(next.hook) + "</strong></a>" : "") + "</nav>";
+    html += '<nav class="pager"><a href="' + wHref("challenges") + '"><span>All challenges</span><strong>Traps &amp; portal scenarios</strong></a>' +
+      (next ? '<a class="next" href="' + wHref("challenges/" + next.id) + '"><span>Next</span><strong>' + az.escapeHtml(next.hook) + "</strong></a>" : "") + "</nav>";
     main.innerHTML = html;
 
     function currentPicks() {
@@ -887,49 +1258,68 @@
   }
 
   function renderLab() {
+    var w = week();
     az.setActiveNav("lab");
-    az.crumbs([{ href: "#/", label: "Week 1" }, { label: "Lab" }]);
-    var s = az.getState();
-    var done = COURSE.lab.steps.filter(function (st) { return s.lab[st.id]; }).length;
-    var steps = COURSE.lab.steps.map(function (st, i) {
-      var on = !!s.lab[st.id];
-      return '<label class="check-item card' + (on ? " is-done" : "") + '">' +
-        '<input type="checkbox" data-lab="' + st.id + '"' + (on ? " checked" : "") + ">" +
-        "<div><h3>" + (i + 1) + ". " + az.escapeHtml(st.title) + "</h3><p>" + az.escapeHtml(st.detail) + "</p>" +
-        (st.href ? '<p><a href="' + st.href + '" target="_blank" rel="noopener noreferrer">' + az.escapeHtml(st.hrefLabel) + "</a></p>" : "") +
-        "</div></label>";
-    }).join("");
-    var stuck = COURSE.lab.stuck.map(function (item) {
-      return "<details><summary>" + az.escapeHtml(item.title) + "</summary><div class=\"prose\" style=\"margin-top:10px\">" + az.md(item.text) + "</div></details>";
-    }).join("");
-    main.innerHTML =
-      '<p class="kicker">Hands-on</p>' +
-      '<h1 class="page-title">' + az.escapeHtml(COURSE.lab.title) + "</h1>" +
-      '<div class="prose lede">' + az.md(COURSE.lab.intro) + "</div>" +
-      '<p class="stat" style="display:inline-block;margin-bottom:16px"><strong>' + done + "/" + COURSE.lab.steps.length + "</strong> steps ticked · " + az.escapeHtml(COURSE.lab.timeNote) + "</p>" +
-      '<div class="checklist">' + steps + "</div>" +
-      '<section class="stuck"><h2 class="page-title" style="font-size:1.35rem">' + az.escapeHtml(COURSE.lab.stuckTitle) + "</h2>" +
-      "<p class=\"lede\">Signup problems stay here, off the main path.</p>" + stuck + "</section>" +
-      '<p style="margin-top:20px"><a class="btn" href="#/office/lab">See the original lab conversation</a></p>';
-    main.querySelectorAll("[data-lab]").forEach(function (box) {
-      box.addEventListener("change", function () {
-        az.getState().lab[box.getAttribute("data-lab")] = box.checked;
-        az.saveState();
-        renderLab();
+    az.crumbs(courseCrumbs([{ label: "Lab" }]));
+    if (w.lab && w.lab.steps && w.lab.steps.length) {
+      var s = az.getState();
+      var done = w.lab.steps.filter(function (st) { return s.lab[st.id]; }).length;
+      var steps = w.lab.steps.map(function (st, i) {
+        var on = !!s.lab[st.id];
+        return '<label class="check-item card' + (on ? " is-done" : "") + '">' +
+          '<input type="checkbox" data-lab="' + st.id + '"' + (on ? " checked" : "") + ">" +
+          "<div><h3>" + (i + 1) + ". " + az.escapeHtml(st.title) + "</h3><p>" + az.escapeHtml(st.detail) + "</p>" +
+          (st.href ? '<p><a href="' + st.href + '" target="_blank" rel="noopener noreferrer">' + az.escapeHtml(st.hrefLabel) + "</a></p>" : "") +
+          "</div></label>";
+      }).join("");
+      var stuck = (w.lab.stuck || []).map(function (item) {
+        return "<details><summary>" + az.escapeHtml(item.title) + "</summary><div class=\"prose\" style=\"margin-top:10px\">" + az.md(item.text) + "</div></details>";
+      }).join("");
+      main.innerHTML =
+        '<p class="kicker">Hands-on · Week ' + w.number + "</p>" +
+        '<h1 class="page-title">' + az.escapeHtml(w.lab.title) + "</h1>" +
+        '<div class="prose lede">' + az.md(w.lab.intro) + "</div>" +
+        '<p class="stat" style="display:inline-block;margin-bottom:16px"><strong>' + done + "/" + w.lab.steps.length + "</strong> steps ticked · " + az.escapeHtml(w.lab.timeNote || "") + "</p>" +
+        '<div class="checklist">' + steps + "</div>" +
+        (stuck ? '<section class="stuck"><h2 class="page-title" style="font-size:1.35rem">' + az.escapeHtml(w.lab.stuckTitle || "If you get stuck") + "</h2>" +
+        "<p class=\"lede\">Signup problems stay here, off the main path.</p>" + stuck + "</section>" : "") +
+        (az.officeById("lab") && az.weekOfOffice("lab") === w ? '<p style="margin-top:20px"><a class="btn" href="' + wHref("office/lab") + '">See the original lab conversation</a></p>' : "");
+      main.querySelectorAll("[data-lab]").forEach(function (box) {
+        box.addEventListener("change", function () {
+          az.getState().lab[box.getAttribute("data-lab")] = box.checked;
+          az.saveState();
+          renderLab();
+        });
       });
-    });
+      return;
+    }
+    var note = w.labNote || {};
+    main.innerHTML =
+      '<p class="kicker">Hands-on · Week ' + w.number + "</p>" +
+      '<h1 class="page-title">' + az.escapeHtml(note.title || ("Week " + w.number + " lab")) + "</h1>" +
+      '<div class="prose lede">' + az.md(note.intro || "The original course site does not include a lab page for this week.") + "</div>" +
+      (note.text ? '<section class="block card deeper"><div class="label">From the lesson</div><div class="body prose">' + az.md(note.text) + "</div></section>" : "") +
+      '<p class="lede" style="margin-top:16px">There is no full lab checklist here, because the original lesson did not publish one.</p>';
   }
 
   function renderOffice(id) {
+    var w = week();
     az.setActiveNav("office");
     var thread = id ? az.officeById(id) : null;
-    az.crumbs([{ href: "#/", label: "Week 1" }, { href: "#/office", label: "Office hours" }, { label: thread ? thread.title : "All threads" }]);
+    if (thread && az.weekOfOffice(id) && az.weekOfOffice(id).id !== w.id) {
+      az.setActiveWeek(az.weekOfOffice(id));
+      w = week();
+    }
+    az.crumbs(courseCrumbs([{ href: wHref("office"), label: "Office hours" }, { label: thread ? thread.title : "All threads" }]));
     if (!thread) {
-      var cards = COURSE.officeHours.map(function (o) {
-        return '<a class="tile" href="#/office/' + o.topicId + '"><h3>' + az.escapeHtml(o.title) + "</h3><p>" + o.messages.length + " messages in the original chat</p></a>";
+      var cards = officeOf(w).map(function (o) {
+        return '<a class="tile" href="' + wHref("office/" + o.topicId) + '"><h3>' + az.escapeHtml(o.title) + "</h3><p>" + o.messages.length + " messages in the original chat</p></a>";
       }).join("");
-      main.innerHTML = '<p class="kicker">Optional archive</p><h1 class="page-title">Office hours</h1>' +
-        '<div class="office-note">This is the verbatim instructor and learner conversation. It is not the lesson. Use Learn and Practice as the default path — including the original quiz mark of 8.5/10, which is someone else\'s score.</div>' +
+      var note = w.number === 1
+        ? "This is the verbatim instructor and learner conversation. It is not the lesson. Use Learn and Practice as the default path — including the original quiz mark of 8.5/10, which is someone else's score."
+        : "This is the verbatim instructor and learner conversation for Week " + w.number + ". It is not the lesson. Use Learn and Practice as the default path.";
+      main.innerHTML = '<p class="kicker">Optional archive · Week ' + w.number + '</p><h1 class="page-title">Office hours</h1>' +
+        '<div class="office-note">' + az.escapeHtml(note) + "</div>" +
         '<div class="cards">' + cards + "</div>";
       return;
     }
@@ -937,10 +1327,10 @@
       return '<section class="turn card ' + m.role + '"><div class="who">' + (m.role === "learner" ? "Learner" : "Instructor") + "</div>" +
         '<div class="when">' + az.escapeHtml(m.time) + "</div><div class=\"prose\">" + az.md(m.markdown) + "</div></section>";
     }).join("");
-    main.innerHTML = '<p class="kicker">Office hours</p><h1 class="page-title">' + az.escapeHtml(thread.title) + "</h1>" +
+    main.innerHTML = '<p class="kicker">Office hours · Week ' + w.number + '</p><h1 class="page-title">' + az.escapeHtml(thread.title) + "</h1>" +
       '<div class="office-note">Original chat, word for word. Answers are visible here on purpose — this is the archive, not Practice.</div>' +
       '<div class="thread">' + turns + "</div>" +
-      '<p style="margin-top:18px"><a class="btn" href="#/office">All office hours threads</a></p>';
+      '<p style="margin-top:18px"><a class="btn" href="' + wHref("office") + '">All office hours threads</a></p>';
   }
 
   window.__AZ.renderReview = renderReview;
@@ -957,33 +1347,48 @@
 
   function buildIndex() {
     var items = [];
-    function add(title, kind, href, text, topicId) {
+    function add(title, kind, href, text, topicId, week) {
       items.push({
         title: title,
         kind: kind,
         href: href,
         topicId: topicId || "",
-        hay: (title + " " + kind + " " + (text || "")).toLowerCase()
+        week: week ? ("Week " + week.number) : "",
+        hay: (title + " " + kind + " " + (week ? ("week " + week.number + " " + week.title + " ") : "") + (text || "")).toLowerCase()
       });
     }
-    COURSE.topics.forEach(function (t) {
-      add(t.title, "Concept", "#/learn/" + t.id, [t.short, t.definition, t.analogy, t.az900, t.az104, t.deeper].join(" "), t.id);
-      add("Exam trap: " + t.examTrap.title, "Exam trap", "#/learn/" + t.id + "?focus=exam-trap", t.examTrap.text, t.id);
-    });
-    COURSE.practice.forEach(function (q) {
-      var topic = az.topicById(q.topicId);
-      add((topic ? topic.title + " — " : "") + q.title, "Practice", "#/practice/" + q.id, q.prompt, q.topicId);
-    });
-    COURSE.quiz.questions.forEach(function (q, i) {
-      add("Quiz question " + (i + 1), "Quiz", "#/practice/quiz", q.prompt + " " + q.official);
-    });
-    add("Quiz bonus", "Quiz", "#/practice/quiz", COURSE.quiz.bonus.prompt + " " + COURSE.quiz.bonus.official);
-    COURSE.challenges.forEach(function (c) {
-      add(c.hook, c.kind === "portal" ? "Portal scenario" : "Exam trap", "#/challenges/" + c.id, c.body + " " + c.reveal, c.topicId);
-    });
-    add(COURSE.lab.title, "Lab", "#/lab", COURSE.lab.intro + " " + COURSE.lab.steps.map(function (s) { return s.title + " " + s.detail; }).join(" "));
-    COURSE.lab.stuck.forEach(function (s) {
-      add("Lab help: " + s.title, "Lab", "#/lab", s.text);
+    (az.allWeeks() || []).forEach(function (w) {
+      var base = "#/week/" + w.number + "/";
+      (w.topics || []).forEach(function (topic) {
+        add(topic.title, "Concept", base + "learn/" + topic.id, [topic.short, topic.definition, topic.analogy, topic.az900, topic.az104, topic.deeper].join(" "), topic.id, w);
+        if (topic.examTrap) add("Exam trap: " + topic.examTrap.title, "Exam trap", base + "learn/" + topic.id + "?focus=exam-trap", topic.examTrap.text, topic.id, w);
+      });
+      (w.practice || []).forEach(function (q) {
+        var topic = az.topicById(q.topicId);
+        add((topic ? topic.title + " — " : "") + q.title, "Practice", base + "practice/" + q.id, q.prompt + " " + (q.lookingFor || "") + " " + (q.feedback || ""), q.topicId, w);
+      });
+      if (w.quiz) {
+        (w.quiz.questions || []).forEach(function (q, i) {
+          add("Week " + w.number + " quiz question " + (i + 1), "Quiz", base + "practice/quiz", q.prompt + " " + (q.official || ""), "", w);
+        });
+        if (w.quiz.bonus) add("Week " + w.number + " quiz bonus", "Quiz", base + "practice/quiz", w.quiz.bonus.prompt + " " + w.quiz.bonus.official, "", w);
+      }
+      (w.challenges || []).forEach(function (c) {
+        add(c.hook, c.kind === "portal" ? "Portal scenario" : "Exam trap", base + "challenges/" + c.id, c.body + " " + (c.reveal || ""), c.topicId, w);
+      });
+      if (w.lab && w.lab.steps) {
+        add(w.lab.title, "Lab", base + "lab", w.lab.intro + " " + w.lab.steps.map(function (s) { return s.title + " " + s.detail; }).join(" "), "", w);
+        (w.lab.stuck || []).forEach(function (s) {
+          add("Lab help: " + s.title, "Lab", base + "lab", s.text, "", w);
+        });
+      }
+      if (w.labNote) {
+        add(w.labNote.title || ("Week " + w.number + " lab"), "Lab", base + "lab", (w.labNote.intro || "") + " " + (w.labNote.text || ""), "", w);
+      }
+      (w.officeHours || []).forEach(function (o) {
+        var text = o.messages.map(function (m) { return m.markdown; }).join(" ");
+        add(o.title, "Office hours", base + "office/" + o.topicId, text, o.topicId, w);
+      });
     });
     return items;
   }
@@ -1002,7 +1407,7 @@
       return { item: item, score: score };
     }).filter(function (x) { return x.score > 0; })
       .sort(function (a, b) { return b.score - a.score || a.item.title.localeCompare(b.item.title); })
-      .slice(0, 12)
+      .slice(0, 16)
       .map(function (x) { return x.item; });
   }
 
@@ -1016,9 +1421,9 @@
     function run() {
       var q = input.value;
       var hits = search(q);
-      status.textContent = q ? (hits.length ? hits.length + " results" : "No matches") : "Type to search Week 1";
+      status.textContent = q ? (hits.length ? hits.length + " results" : "No matches") : "Type to search all weeks";
       results.innerHTML = hits.map(function (h) {
-        return '<li><a href="' + h.href + '"><span class="kind-tag">' + az.escapeHtml(h.kind) + "</span><strong>" + az.escapeHtml(h.title) + "</strong></a></li>";
+        return '<li><a href="' + h.href + '"><span class="kind-tag">' + az.escapeHtml((h.week ? h.week + " · " : "") + h.kind) + "</span><strong>" + az.escapeHtml(h.title) + "</strong></a></li>";
       }).join("");
     }
     run();
@@ -1044,22 +1449,51 @@
   function route() {
     var r = az.parseRoute();
     var p = r.parts;
-    var mode = p[0] || "home";
-    if (!p.length) az.renderHome();
+    var weekNum = null;
+    var rest = p.slice();
+    if (p[0] === "week" && p[1]) {
+      weekNum = Number(p[1]);
+      rest = p.slice(2);
+    }
+    var mode = rest[0] || (weekNum ? "week-home" : "home");
+    if (!weekNum) {
+      if (mode === "learn" && rest[1] && az.weekOfTopic(rest[1])) weekNum = az.weekOfTopic(rest[1]).number;
+      else if (mode === "practice" && rest[1] && rest[1] !== "quiz" && rest[1] !== "review" && az.weekOfPractice(rest[1])) weekNum = az.weekOfPractice(rest[1]).number;
+      else if (mode === "challenges" && rest[1] && az.weekOfChallenge(rest[1])) weekNum = az.weekOfChallenge(rest[1]).number;
+      else if (mode === "office" && rest[1] && az.weekOfOffice(rest[1])) weekNum = az.weekOfOffice(rest[1]).number;
+      else if (mode === "learn" || mode === "practice" || mode === "challenges" || mode === "lab" || mode === "office") weekNum = 1;
+    }
+    var w = weekNum ? az.weekByNumber(weekNum) : (az.activeWeek() || az.weekByNumber(1));
+    if (w) {
+      az.setActiveWeek(w);
+      if (az.syncWeekNav) az.syncWeekNav(w);
+    }
+    if (mode === "home" && !p.length) {
+      if (az.syncWeekNav) az.syncWeekNav(az.activeWeek() || az.weekByNumber(1));
+      document.querySelectorAll("[data-week]").forEach(function (el) { el.classList.remove("is-on"); });
+      document.querySelectorAll("[data-nav-href]").forEach(function (el) {
+        var tail = el.getAttribute("data-nav-href");
+        if (tail === "" || tail === "home") el.setAttribute("href", "#/");
+      });
+      az.renderHome();
+    }
     else if (mode === "search") {
       az.renderHome();
       setTimeout(function () { openSearch(r.params.get("q") || ""); }, 0);
     }
-    else if (mode === "learn") az.renderLearn(p[1] || COURSE.topics[0].id);
-    else if (mode === "practice" && p[1] === "quiz") az.renderQuiz();
-    else if (mode === "practice" && p[1] === "review") az.renderReview();
-    else if (mode === "practice" && p[1]) az.renderCheck(p[1]);
+    else if (mode === "week-home") az.renderWeekHome();
+    else if (mode === "learn") az.renderLearn(rest[1] || ((w.topics || [])[0] || {}).id);
+    else if (mode === "practice" && rest[1] === "quiz") az.renderQuiz();
+    else if (mode === "practice" && rest[1] === "review") az.renderReview();
+    else if (mode === "practice" && rest[1]) az.renderCheck(rest[1]);
     else if (mode === "practice") az.renderPracticeHub();
-    else if (mode === "challenges" && p[1]) az.renderChallenge(p[1]);
+    else if (mode === "challenges" && rest[1]) az.renderChallenge(rest[1]);
     else if (mode === "challenges") az.renderChallengesHub();
     else if (mode === "lab") az.renderLab();
-    else if (mode === "office") az.renderOffice(p[1]);
+    else if (mode === "office") az.renderOffice(rest[1]);
     else az.renderHome();
+    if (mode === "home" && !p.length) document.title = "Azure Study · AZ-900 + AZ-104";
+    else if (w) document.title = "Week " + w.number + " · " + w.title + " · Azure Study";
     applyFocus();
   }
 

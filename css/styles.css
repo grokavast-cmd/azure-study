@@ -142,9 +142,10 @@ img, svg { max-width: 100%; display: block; }
 .week-switch { display: flex; flex-direction: column; gap: 6px; }
 .week-chip {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  justify-content: flex-start;
+  gap: 2px;
   padding: 9px 11px;
   border-radius: 12px;
   text-decoration: none;
@@ -152,6 +153,20 @@ img, svg { max-width: 100%; display: block; }
   border: 1px solid transparent;
   background: transparent;
   text-align: left;
+  min-width: 0;
+}
+.week-chip .week-num {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.week-chip .week-title {
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
 }
 .week-chip .n { font-family: var(--mono); font-size: 0.72rem; color: var(--faint); }
 .week-chip.is-on {
@@ -160,8 +175,6 @@ img, svg { max-width: 100%; display: block; }
   box-shadow: var(--shadow);
 }
 .week-chip.is-soon { color: var(--muted); cursor: default; opacity: 0.75; }
-.week-chip > span:first-child { flex: 1; min-width: 0; line-height: 1.3; }
-.week-chip em { font-style: normal; font-size: 0.82rem; color: var(--faint); flex: none; }
 
 .nav-label {
   font-size: 0.72rem;
@@ -359,7 +372,12 @@ main#main { padding: 28px 28px 80px; max-width: 980px; width: 100%; margin: 0 au
   overflow-x: auto;
 }
 .diagram h2 { margin: 0 0 12px; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
-.diagram svg { margin: 0 auto; }
+.diagram svg { margin: 0 auto; display: block; width: 100%; height: auto; max-width: 640px; }
+.diagram .t { font: 600 13px "Source Sans 3", sans-serif; fill: currentColor; }
+.diagram .s { font: 12px "Source Sans 3", sans-serif; fill: currentColor; }
+.diagram .panel { fill: color-mix(in srgb, var(--az104-soft) 55%, var(--paper)); stroke: var(--line); }
+.diagram .box { fill: color-mix(in srgb, var(--az900-soft) 70%, var(--paper)); stroke: var(--az104); }
+.diagram .line { stroke: var(--muted); stroke-width: 1.6; }
 .diagram .cap { margin: 12px 0 0; font-size: 0.85rem; color: var(--muted); }
 
 .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
@@ -422,6 +440,7 @@ main#main { padding: 28px 28px 80px; max-width: 980px; width: 100%; margin: 0 au
 .feedback.correct { background: var(--ok-soft); }
 .feedback.partial { background: var(--warn-soft); }
 .feedback.wrong { background: var(--bad-soft); }
+.feedback.open { background: color-mix(in srgb, var(--paper) 70%, var(--line)); }
 .feedback .tag { font-weight: 700; font-size: 0.85rem; margin-bottom: 6px; display: block; }
 .looking { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
 
